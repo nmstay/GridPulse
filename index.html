@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Grid Pulse — Spatial Memory</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-ink: #082f49;
+      --good: #10b981;
+      --warn: #f59e0b;
+      --bad: #f43f5e;
+      --tile-idle: #263449;
+      --tile-hover: #334560;
+      --radius: 16px;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-ink: #ffffff;
+      --good: #059669;
+      --warn: #d97706;
+      --bad: #e11d48;
+      --tile-idle: #e2e8f0;
+      --tile-hover: #cbd5e1;
+      --shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--good));
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px;
+      padding: 6px;
+    }
+
+    .brand-mark span {
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 2px;
+    }
+
+    .brand-mark span:nth-child(2) {
+      opacity: 0.35;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .icon-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lives {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 20px;
+    }
+
+    .life-dot {
+      width: 10px;
+      height: 10px;
+      transform: rotate(45deg);
+      border-radius: 2px;
+      background: var(--good);
+      transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+
+    .life-dot.lost {
+      background: var(--border);
+      opacity: 0.45;
+      transform: rotate(45deg) scale(0.75);
+    }
+
+    .status-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-height: 22px;
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    .phase-pill.recall { color: var(--good); }
+    .phase-pill.warn { color: var(--warn); }
+    .phase-pill.bad { color: var(--bad); }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--good));
+      transition: width 0.06s linear;
+    }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 22px;
+      gap: 14px;
+      opacity: 1;
+      transition: opacity 0.18s ease;
+    }
+
+    html[data-theme="light"] .overlay {
+      background: rgba(248, 250, 252, 0.92);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .overlay p {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--muted);
+      max-width: 280px;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 300px;
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .seg-btn small {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .seg-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+    }
+
+    .toggle-row {
+      width: 100%;
+      max-width: 300px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .switch {
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--border);
+      position: relative;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.18s ease;
+    }
+
+    .toggle-row[aria-pressed="true"] .switch {
+      background: var(--accent);
+    }
+
+    .toggle-row[aria-pressed="true"] .switch::after {
+      transform: translateX(18px);
+    }
+
+    .btn-primary {
+      width: 100%;
+      max-width: 300px;
+      min-height: 48px;
+      border: none;
+      border-radius: 13px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      max-width: 300px;
+      min-height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid var(--warn);
+      color: var(--warn);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 300px;
+    }
+
+    .footer-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action-btn {
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="brand-title">GRID PULSE</div>
+      </div>
+      <div class="icon-row">
+        <button id="themeBtn" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme">◐</button>
+        <button id="soundBtn" class="icon-btn" type="button" title="Toggle sound" aria-label="Toggle sound">♪</button>
+        <button id="pauseBtn" class="icon-btn" type="button" title="Pause game" aria-label="Pause game" disabled>❚❚</button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="Game stats">
+      <div class="stat">
+        <div class="stat-label">Score</div>
+        <div id="scoreVal" class="stat-value">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Best</div>
+        <div id="bestVal" class="stat-value">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Level</div>
+        <div id="levelVal" class="stat-value">1</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Lives</div>
+        <div id="livesVal" class="lives" aria-label="3 lives left">
+          <span class="life-dot"></span>
+          <span class="life-dot"></span>
+          <span class="life-dot"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="status-bar">
+      <div class="status-row">
+        <span id="phasePill" class="phase-pill">Ready</span>
+        <span id="remainingText" style="color: var(--muted);">0 / 0 tiles</span>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <section class="board-wrap">
+      <canvas id="gameCanvas" aria-label="Grid Pulse memory board"></canvas>
+
+      <!-- Menu Overlay -->
+      <div id="menuOverlay" class="overlay">
+        <h2>Memorize &amp; Tap</h2>
+        <p>Watch the highlighted squares flash, then tap the exact pattern back before your lives run out.</p>
+
+        <div class="seg-group" role="group" aria-label="Difficulty">
+          <button type="button" class="seg-btn active" data-diff="easy">Easy<small>4×4</small></button>
+          <button type="button" class="seg-btn" data-diff="medium">Medium<small>5×5</small></button>
+          <button type="button" class="seg-btn" data-diff="hard">Hard<small>6×6</small></button>
+        </div>
+
+        <button id="rotateToggle" type="button" class="toggle-row" aria-pressed="false">
+          <span>Rotate 90° Recall <small style="color:var(--warn);">+25%</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+
+        <button id="playBtn" type="button" class="btn-primary">PLAY</button>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pauseOverlay" class="overlay hidden">
+        <h2>Paused</h2>
+        <p>Take a breather. Your current round is saved until you resume.</p>
+        <button id="resumeBtn" type="button" class="btn-primary">RESUME</button>
+        <button id="pauseMenuBtn" type="button" class="btn-secondary">Back to Menu</button>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameOverOverlay" class="overlay hidden">
+        <span id="newBestBadge" class="badge" style="display:none;">New Personal Best</span>
+        <h2>Run Complete</h2>
+        <div class="summary-grid">
+          <div class="stat">
+            <div class="stat-label">Score</div>
+            <div id="finalScore" class="stat-value">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Level</div>
+            <div id="finalLevel" class="stat-value">1</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Best</div>
+            <div id="finalBest" class="stat-value">0</div>
+          </div>
+        </div>
+        <button id="replayBtn" type="button" class="btn-primary">PLAY AGAIN</button>
+        <button id="overMenuBtn" type="button" class="btn-secondary">Change Difficulty</button>
+      </div>
+    </section>
+
+    <footer class="footer-controls">
+      <button id="restartBtn" type="button" class="action-btn" disabled>Restart</button>
+      <button id="menuBtn" type="button" class="action-btn" disabled>Menu</button>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Clean storage adapter so Android WebView / SharedPreferences can swap in later.
+      const StorageAdapter = {
+        prefix: "gridpulse_v1_",
+        get(key, fallback) {
+          try {
+            const raw = window.localStorage.getItem(this.prefix + key);
+            return raw === null ? fallback : JSON.parse(raw);
+          } catch (_) {
+            return fallback;
+          }
+        },
+        set(key, value) {
+          try {
+            window.localStorage.setItem(this.prefix + key, JSON.stringify(value));
+          } catch (_) {
+            // Safe no-op if storage is restricted
+          }
+        }
+      };
+
+      const DIFFICULTIES = {
+        easy:   { label: "Easy",   size: 4, baseTiles: 3, previewMs: 1450, minPreviewMs: 750, maxExtra: 5 },
+        medium: { label: "Medium", size: 5, baseTiles: 4, previewMs: 1550, minPreviewMs: 750, maxExtra: 8 },
+        hard:   { label: "Hard",   size: 6, baseTiles: 5, previewMs: 1650, minPreviewMs: 800, maxExtra: 11 }
+      };
+
+      // Web Audio API synthesizer (no external files)
+      const Sound = {
+        ctx: null,
+        enabled: StorageAdapter.get("sound", true),
+        unlock() {
+          if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        tone(freq, duration = 0.09, type = "sine", gainVal = 0.08) {
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        },
+        flash() { this.tone(392, 0.14, "triangle", 0.07); },
+        hit(combo) { this.tone(440 + Math.min(combo, 10) * 42, 0.09, "sine", 0.09); },
+        miss() { this.tone(175, 0.18, "sawtooth", 0.06); },
+        clear() {
+          this.tone(523.25, 0.09, "triangle", 0.08);
+          setTimeout(() => this.tone(659.25, 0.09, "triangle", 0.08), 85);
+          setTimeout(() => this.tone(783.99, 0.16, "triangle", 0.09), 170);
+        },
+        over() {
+          this.tone(293.66, 0.14, "triangle", 0.08);
+          setTimeout(() => this.tone(220, 0.25, "triangle", 0.08), 140);
+        }
+      };
+
+      const el = {
+        canvas: document.getElementById("gameCanvas"),
+        themeBtn: document.getElementById("themeBtn"),
+        soundBtn: document.getElementById("soundBtn"),
+        pauseBtn: document.getElementById("pauseBtn"),
+        restartBtn: document.getElementById("restartBtn"),
+        menuBtn: document.getElementById("menuBtn"),
+        scoreVal: document.getElementById("scoreVal"),
+        bestVal: document.getElementById("bestVal"),
+        levelVal: document.getElementById("levelVal"),
+        livesVal: document.getElementById("livesVal"),
+        phasePill: document.getElementById("phasePill"),
+        remainingText: document.getElementById("remainingText"),
+        progressFill: document.getElementById("progressFill"),
+        menuOverlay: document.getElementById("menuOverlay"),
+        pauseOverlay: document.getElementById("pauseOverlay"),
+        gameOverOverlay: document.getElementById("gameOverOverlay"),
+        playBtn: document.getElementById("playBtn"),
+        resumeBtn: document.getElementById("resumeBtn"),
+        pauseMenuBtn: document.getElementById("pauseMenuBtn"),
+        replayBtn: document.getElementById("replayBtn"),
+        overMenuBtn: document.getElementById("overMenuBtn"),
+        rotateToggle: document.getElementById("rotateToggle"),
+        finalScore: document.getElementById("finalScore"),
+        finalLevel: document.getElementById("finalLevel"),
+        finalBest: document.getElementById("finalBest"),
+        newBestBadge: document.getElementById("newBestBadge"),
+        diffBtns: Array.from(document.querySelectorAll(".seg-btn"))
+      };
+
+      const ctx = el.canvas.getContext("2d");
+
+      const state = {
+        mode: "MENU", // MENU | PREVIEW | ROTATE_CUE | RECALL | ROUND_CLEAR | PAUSED | GAME_OVER
+        prevActiveMode: "RECALL",
+        difficulty: StorageAdapter.get("diff", "easy"),
+        rotateMode: StorageAdapter.get("rotate", false),
+        theme: StorageAdapter.get("theme", "dark"),
+        score: 0,
+        level: 1,
+        lives: 3,
+        streak: 0,
+        hoverIndex: -1,
+        gridSize: 4,
+        previewPattern: new Set(),
+        targetPattern: new Set(),
+        found: new Set(),
+        wrong: new Set(),
+        pulseTimers: {}, // index -> { time, kind }
+        phaseStart: 0,
+        phaseDuration: 0,
+        rafId: null,
+        boardRect: { x: 0, y: 0, size: 0, cell: 0, gap: 0 }
+      };
+
+      function bestKey() {
+        return `best_${state.difficulty}_${state.rotateMode ? "rot" : "std"}`;
+      }
+
+      function getBest() {
+        return StorageAdapter.get(bestKey(), 0);
+      }
+
+      function setBest(val) {
+        StorageAdapter.set(bestKey(), val);
+      }
+
+      function applyTheme() {
+        document.documentElement.setAttribute("data-theme", state.theme);
+        el.themeBtn.textContent = state.theme === "dark" ? "◐" : "☀";
+      }
+
+      function applySoundIcon() {
+        el.soundBtn.textContent = Sound.enabled ? "♪" : "✕";
+        el.soundBtn.style.opacity = Sound.enabled ? "1" : "0.6";
+      }
+
+      function updateSelectionUI() {
+        el.diffBtns.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.diff === state.difficulty);
+        });
+        el.rotateToggle.setAttribute("aria-pressed", String(state.rotateMode));
+        el.bestVal.textContent = String(getBest());
+      }
+
+      function updateHUD() {
+        el.scoreVal.textContent = String(state.score);
+        el.bestVal.textContent = String(Math.max(getBest(), state.score));
+        el.levelVal.textContent = String(state.level);
+        el.livesVal.setAttribute("aria-label", `${state.lives} lives left`);
+        const dots = el.livesVal.querySelectorAll(".life-dot");
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle("lost", idx >= state.lives);
+        });
+
+        const total = state.targetPattern.size;
+        const hit = state.found.size;
+        el.remainingText.textContent = `${hit} / ${total} tiles`;
+
+        const inRun = state.mode !== "MENU" && state.mode !== "GAME_OVER";
+        el.pauseBtn.disabled = !inRun && state.mode !== "PAUSED";
+        el.restartBtn.disabled = state.mode === "MENU";
+        el.menuBtn.disabled = state.mode === "MENU";
+
+        el.phasePill.className = "phase-pill";
+        if (state.mode === "MENU") {
+          el.phasePill.textContent = "Ready";
+        } else if (state.mode === "PREVIEW") {
+          el.phasePill.textContent = "Memorize";
+        } else if (state.mode === "ROTATE_CUE") {
+          el.phasePill.textContent = "Rotate 90° CW";
+          el.phasePill.classList.add("warn");
+        } else if (state.mode === "RECALL") {
+          el.phasePill.textContent = state.rotateMode ? "Tap Rotated" : "Recall Pattern";
+          el.phasePill.classList.add("recall");
+        } else if (state.mode === "ROUND_CLEAR") {
+          el.phasePill.textContent = "Perfect Clear";
+          el.phasePill.classList.add("recall");
+        } else if (state.mode === "PAUSED") {
+          el.phasePill.textContent = "Paused";
+          el.phasePill.classList.add("warn");
+        } else if (state.mode === "GAME_OVER") {
+          el.phasePill.textContent = "Finished";
+          el.phasePill.classList.add("bad");
+        }
+      }
+
+      function showOverlay(name) {
+        el.menuOverlay.classList.toggle("hidden", name !== "menu");
+        el.pauseOverlay.classList.toggle("hidden", name !== "pause");
+        el.gameOverOverlay.classList.toggle("hidden", name !== "over");
+      }
+
+      function rotateIndexCW(index, n) {
+        const r = Math.floor(index / n);
+        const c = index % n;
+        const nr = c;
+        const nc = n - 1 - r;
+        return nr * n + nc;
+      }
+
+      function startGame() {
+        Sound.unlock();
+        const cfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.easy;
+        state.gridSize = cfg.size;
+        state.score = 0;
+        state.level = 1;
+        state.lives = 3;
+        state.streak = 0;
+        showOverlay(null);
+        startRound();
+      }
+
+      function startRound() {
+        const cfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.easy;
+        const n = cfg.size;
+        const totalCells = n * n;
+        const extra = Math.min(cfg.maxExtra, Math.floor((state.level - 1) * 0.75));
+        const tileCount = Math.min(totalCells - 2, cfg.baseTiles + extra);
+
+        state.previewPattern = new Set();
+        state.targetPattern = new Set();
+        state.found = new Set();
+        state.wrong = new Set();
+        state.pulseTimers = {};
+        state.hoverIndex = -1;
+
+        const pool = [];
+        for (let i = 0; i < totalCells; i++) pool.push(i);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = pool[i];
+          pool[i] = pool[j];
+          pool[j] = tmp;
+        }
+        for (let i = 0; i < tileCount; i++) {
+          const idx = pool[i];
+          state.previewPattern.add(idx);
+          state.targetPattern.add(state.rotateMode ? rotateIndexCW(idx, n) : idx);
+        }
+
+        state.mode = "PREVIEW";
+        state.phaseStart = performance.now();
+        state.phaseDuration = Math.max(cfg.minPreviewMs, cfg.previewMs - (state.level - 1) * 70);
+        Sound.flash();
+        updateHUD();
+      }
+
+      function handleTileTap(index) {
+        if (state.mode !== "RECALL") return;
+        if (index < 0 || index >= state.gridSize * state.gridSize) return;
+        if (state.found.has(index) || state.wrong.has(index)) return;
+
+        const now = performance.now();
+        if (state.targetPattern.has(index)) {
+          state.found.add(index);
+          state.streak += 1;
+          state.pulseTimers[index] = { time: now, kind: "hit" };
+          const mult = state.rotateMode ? 1.25 : 1;
+          const bonus = Math.min(10, state.streak);
+          state.score += Math.round((10 + bonus) * mult);
+          Sound.hit(state.streak);
+
+          if (state.found.size === state.targetPattern.size) {
+            const clearBonus = Math.round(state.level * 15 * mult);
+            state.score += clearBonus;
+            state.mode = "ROUND_CLEAR";
+            state.phaseStart = now;
+            state.phaseDuration = 780;
+            Sound.clear();
+          }
+        } else {
+          state.wrong.add(index);
+          state.streak = 0;
+          state.lives -= 1;
+          state.pulseTimers[index] = { time: now, kind: "miss" };
+          Sound.miss();
+
+          if (state.lives <= 0) {
+            finishGame();
+            return;
+          }
+        }
+        updateHUD();
+      }
+
+      function finishGame() {
+        state.mode = "GAME_OVER";
+        const prevBest = getBest();
+        const isNewBest = state.score > prevBest;
+        if (isNewBest) {
+          setBest(state.score);
+        }
+        el.finalScore.textContent = String(state.score);
+        el.finalLevel.textContent = String(state.level);
+        el.finalBest.textContent = String(Math.max(prevBest, state.score));
+        el.newBestBadge.style.display = isNewBest ? "inline-block" : "none";
+        el.progressFill.style.width = "0%";
+        Sound.over();
+        updateHUD();
+        showOverlay("over");
+      }
+
+      function togglePause() {
+        if (state.mode === "MENU" || state.mode === "GAME_OVER") return;
+        if (state.mode === "PAUSED") {
+          state.mode = state.prevActiveMode;
+          state.phaseStart = performance.now() - (state._elapsedOnPause || 0);
+          showOverlay(null);
+          updateHUD();
+        } else {
+          state.prevActiveMode = state.mode;
+          state._elapsedOnPause = performance.now() - state.phaseStart;
+          state.mode = "PAUSED";
+          showOverlay("pause");
+          updateHUD();
+        }
+      }
+
+      function goToMenu() {
+        state.mode = "MENU";
+        state.found.clear();
+        state.wrong.clear();
+        state.previewPattern.clear();
+        state.targetPattern.clear();
+        el.progressFill.style.width = "0%";
+        updateSelectionUI();
+        updateHUD();
+        showOverlay("menu");
+      }
+
+      function resizeCanvas() {
+        const rect = el.canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        const w = Math.max(240, Math.floor(rect.width));
+        const h = Math.max(240, Math.floor(rect.height));
+        el.canvas.width = Math.floor(w * dpr);
+        el.canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const pad = Math.round(w * 0.06);
+        const size = Math.min(w, h) - pad * 2;
+        const n = state.gridSize;
+        const gap = Math.max(6, Math.round(size * 0.025));
+        const cell = (size - gap * (n - 1)) / n;
+        state.boardRect = {
+          x: (w - size) / 2,
+          y: (h - size) / 2,
+          size,
+          cell,
+          gap
+        };
+      }
+
+      function getCssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function render(now) {
+        // Phase transitions
+        if (state.mode === "PREVIEW") {
+          const elapsed = now - state.phaseStart;
+          const pct = Math.max(0, 1 - elapsed / state.phaseDuration);
+          el.progressFill.style.width = `${(pct * 100).toFixed(1)}%`;
+          if (elapsed >= state.phaseDuration) {
+            if (state.rotateMode) {
+              state.mode = "ROTATE_CUE";
+              state.phaseStart = now;
+              state.phaseDuration = 720;
+            } else {
+              state.mode = "RECALL";
+              el.progressFill.style.width = "100%";
+            }
+            updateHUD();
+          }
+        } else if (state.mode === "ROTATE_CUE") {
+          const elapsed = now - state.phaseStart;
+          el.progressFill.style.width = `${Math.max(0, (1 - elapsed / state.phaseDuration) * 100).toFixed(1)}%`;
+          if (elapsed >= state.phaseDuration) {
+            state.mode = "RECALL";
+            el.progressFill.style.width = "100%";
+            updateHUD();
+          }
+        } else if (state.mode === "ROUND_CLEAR") {
+          const elapsed = now - state.phaseStart;
+          el.progressFill.style.width = "100%";
+          if (elapsed >= state.phaseDuration) {
+            state.level += 1;
+            startRound();
+          }
+        } else if (state.mode === "RECALL") {
+          const pct = state.targetPattern.size > 0
+            ? (state.found.size / state.targetPattern.size) * 100
+            : 0;
+          el.progressFill.style.width = `${pct.toFixed(1)}%`;
+        }
+
+        const w = el.canvas.clientWidth;
+        const h = el.canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        // Compute cell size matching current gridSize
+        const pad = Math.round(w * 0.06);
+        const size = Math.min(w, h) - pad * 2;
+        const n = state.gridSize;
+        const gap = Math.max(6, Math.round(size * 0.025));
+        const cell = (size - gap * (n - 1)) / n;
+        const bx = (w - size) / 2;
+        const by = (h - size) / 2;
+        state.boardRect = { x: bx, y: by, size, cell, gap };
+
+        const cIdle = getCssVar("--tile-idle");
+        const cHover = getCssVar("--tile-hover");
+        const cAccent = getCssVar("--accent");
+        const cGood = getCssVar("--good");
+        const cBad = getCssVar("--bad");
+        const cWarn = getCssVar("--warn");
+        const cBorder = getCssVar("--border");
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const idx = r * n + c;
+            const x = bx + c * (cell + gap);
+            const y = by + r * (cell + gap);
+
+            let scale = 1;
+            const pulse = state.pulseTimers[idx];
+            if (pulse) {
+              const dt = (now - pulse.time) / 200;
+              if (dt < 1) {
+                scale = 1 + Math.sin(dt * Math.PI) * 0.07;
+              } else {
+                delete state.pulseTimers[idx];
+              }
+            }
+
+            const showPreview = state.mode === "PREVIEW" && state.previewPattern.has(idx);
+            const isFound = state.found.has(idx);
+            const isWrong = state.wrong.has(idx);
+            const isRevealMissed = state.mode === "GAME_OVER" && state.targetPattern.has(idx) && !isFound;
+            const isHover = state.mode === "RECALL" && state.hoverIndex === idx && !isFound && !isWrong;
+
+            let fill = cIdle;
+            if (showPreview) fill = cAccent;
+            else if (isFound) fill = cGood;
+            else if (isWrong) fill = cBad;
+            else if (isRevealMissed) fill = cWarn;
+            else if (isHover) fill = cHover;
+
+            const dw = cell * scale;
+            const dh = cell * scale;
+            const dx = x - (dw - cell) / 2;
+            const dy = y - (dh - cell) / 2;
+
+            drawRoundedRect(dx, dy, dw, dh, Math.max(8, cell * 0.16));
+            ctx.fillStyle = fill;
+            ctx.fill();
+
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = showPreview || isFound || isWrong || isRevealMissed ? "rgba(255,255,255,0.28)" : cBorder;
+            ctx.stroke();
+
+            // Colorblind-safe geometric glyph indicators
+            const cx = dx + dw / 2;
+            const cy = dy + dh / 2;
+            const gSize = dw * 0.22;
+
+            if (showPreview) {
+              ctx.fillStyle = "rgba(255,255,255,0.9)";
+              ctx.beginPath();
+              ctx.arc(cx, cy, gSize * 0.65, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (isFound) {
+              ctx.strokeStyle = "#ffffff";
+              ctx.lineWidth = Math.max(2.5, dw * 0.065);
+              ctx.lineCap = "round";
+              ctx.lineJoin = "round";
+              ctx.beginPath();
+              ctx.moveTo(cx - gSize * 0.85, cy + gSize * 0.05);
+              ctx.lineTo(cx - gSize * 0.15, cy + gSize * 0.72);
+              ctx.lineTo(cx + gSize * 0.9, cy - gSize * 0.65);
+              ctx.stroke();
+            } else if (isWrong) {
+              ctx.strokeStyle = "#ffffff";
+              ctx.lineWidth = Math.max(2.5, dw * 0.065);
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(cx - gSize * 0.7, cy - gSize * 0.7);
+              ctx.lineTo(cx + gSize * 0.7, cy + gSize * 0.7);
+              ctx.moveTo(cx + gSize * 0.7, cy - gSize * 0.7);
+              ctx.lineTo(cx - gSize * 0.7, cy + gSize * 0.7);
+              ctx.stroke();
+            } else if (isRevealMissed) {
+              ctx.fillStyle = "#ffffff";
+              ctx.beginPath();
+              ctx.moveTo(cx, cy - gSize * 0.85);
+              ctx.lineTo(cx + gSize * 0.85, cy);
+              ctx.lineTo(cx, cy + gSize * 0.85);
+              ctx.lineTo(cx - gSize * 0.85, cy);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+        }
+
+        // Brief rotate indicator overlay on canvas
+        if (state.mode === "ROTATE_CUE") {
+          ctx.save();
+          ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+          drawRoundedRect(bx, by, size, size, 12);
+          ctx.fill();
+          ctx.fillStyle = cWarn;
+          ctx.font = `800 ${Math.round(size * 0.18)}px Inter, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("↻ 90°", bx + size / 2, by + size / 2 - size * 0.05);
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = `700 ${Math.round(size * 0.065)}px Inter, sans-serif`;
+          ctx.fillText("ROTATE CLOCKWISE", bx + size / 2, by + size / 2 + size * 0.11);
+          ctx.restore();
+        }
+
+        state.rafId = window.requestAnimationFrame(render);
+      }
+
+      function hitTest(clientX, clientY) {
+        const rect = el.canvas.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+        const { x, y, cell, gap } = state.boardRect;
+        const n = state.gridSize;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const tx = x + c * (cell + gap);
+            const ty = y + r * (cell + gap);
+            if (px >= tx && px <= tx + cell && py >= ty && py <= ty + cell) {
+              return r * n + c;
+            }
+          }
+        }
+        return -1;
+      }
+
+      // Pointer Events (handles touch & mouse uniformly)
+      el.canvas.addEventListener("pointerdown", (e) => {
+        if (state.mode !== "RECALL") return;
+        e.preventDefault();
+        const idx = hitTest(e.clientX, e.clientY);
+        handleTileTap(idx);
+      });
+
+      el.canvas.addEventListener("pointermove", (e) => {
+        if (state.mode !== "RECALL") {
+          state.hoverIndex = -1;
+          return;
+        }
+        state.hoverIndex = hitTest(e.clientX, e.clientY);
+      });
+
+      el.canvas.addEventListener("pointerleave", () => {
+        state.hoverIndex = -1;
+      });
+
+      // UI Controls
+      el.diffBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.difficulty = btn.dataset.diff;
+          state.gridSize = DIFFICULTIES[state.difficulty].size;
+          StorageAdapter.set("diff", state.difficulty);
+          updateSelectionUI();
+          resizeCanvas();
+        });
+      });
+
+      el.rotateToggle.addEventListener("click", () => {
+        state.rotateMode = !state.rotateMode;
+        StorageAdapter.set("rotate", state.rotateMode);
+        updateSelectionUI();
+      });
+
+      el.themeBtn.addEventListener("click", () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        StorageAdapter.set("theme", state.theme);
+        applyTheme();
+      });
+
+      el.soundBtn.addEventListener("click", () => {
+        Sound.enabled = !Sound.enabled;
+        StorageAdapter.set("sound", Sound.enabled);
+        applySoundIcon();
+        if (Sound.enabled) Sound.tone(520, 0.06, "sine", 0.07);
+      });
+
+      el.playBtn.addEventListener("click", startGame);
+      el.replayBtn.addEventListener("click", startGame);
+      el.restartBtn.addEventListener("click", startGame);
+      el.pauseBtn.addEventListener("click", togglePause);
+      el.resumeBtn.addEventListener("click", togglePause);
+      el.menuBtn.addEventListener("click", goToMenu);
+      el.pauseMenuBtn.addEventListener("click", goToMenu);
+      el.overMenuBtn.addEventListener("click", goToMenu);
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" || e.key === "p" || e.key === "P") {
+          if (state.mode !== "MENU" && state.mode !== "GAME_OVER") {
+            togglePause();
+          }
+        }
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      window.addEventListener("load", () => {
+        state.gridSize = (DIFFICULTIES[state.difficulty] || DIFFICULTIES.easy).size;
+        applyTheme();
+        applySoundIcon();
+        updateSelectionUI();
+        updateHUD();
+        resizeCanvas();
+        if (state.rafId) window.cancelAnimationFrame(state.rafId);
+        state.rafId = window.requestAnimationFrame(render);
+      });
+    })();
+  </script>
+</body>
+</html>
